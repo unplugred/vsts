@@ -56,7 +56,7 @@ struct slider {
 class handmedown : public cool_font {
 public:
 	handmedown() {
-		image = ImageCache::getFromMemory(BinaryData::handmedown_png, BinaryData::handmedown_pngSize);
+		image = ImageCache::getFromMemory(BinaryData::handmedown_webp, BinaryData::handmedown_webpSize);
 		texture_width = 128;
 		texture_height = 128;
 		line_height = 33;

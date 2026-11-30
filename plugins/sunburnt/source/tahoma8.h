@@ -3,7 +3,7 @@
 class tahoma8 : public cool_font {
 public:
 	tahoma8() {
-		image = ImageCache::getFromMemory(BinaryData::tahoma8_png, BinaryData::tahoma8_pngSize);
+		image = ImageCache::getFromMemory(BinaryData::tahoma8_webp, BinaryData::tahoma8_webpSize);
 		texture_width = 128;
 		texture_height = 64;
 		line_height = 13;

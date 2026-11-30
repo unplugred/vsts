@@ -10,7 +10,7 @@ using namespace gl;
 class ui_font : public cool_font {
 public:
 	ui_font() {
-		image = ImageCache::getFromMemory(BinaryData::text_png,BinaryData::text_pngSize);
+		image = ImageCache::getFromMemory(BinaryData::text_webp,BinaryData::text_webpSize);
 		texture_width = 128;
 		texture_height = 256;
 		line_height = 16;
