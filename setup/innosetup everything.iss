@@ -82,6 +82,19 @@ Name: "VST3"; Description: "VST3"; Types: custom;
 Name: "CLAP"; Description: "CLAP"; Types: custom;
 Name: "Standalone"; Description: "Standalone"; Types: custom;
 
+[Messages]
+WelcomeLabel1=WELCOME TO THE INSTALLATION EXPERIENCE.
+WelcomeLabel2=This will install [name] on your computer.%nYou will be guided through the steps necessary to install this software.
+
+WizardSelectComponents=Select formats
+SelectComponentsDesc=Which formats should be installed?
+SelectComponentsLabel2=Select the formats you wish to install.%nIf you're unsure, click next.
+ReadyMemoComponents=Selected formats:
+
+FinishedHeadingLabel=THANKS FOR INSTALLING!
+FinishedLabelNoIcons=[name] has been installed.%nPlease restart your DAW, and then rescan for new plugins.
+FinishedLabel=[name] has been installed.%nPlease restart your DAW, and then rescan for new plugins.
+
 [Code]
 var
   DirPage: TInputDirWizardPage;

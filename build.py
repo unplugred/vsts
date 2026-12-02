@@ -659,6 +659,7 @@ def build_installer(plugin, system_i, zip_result=True):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp","Manual install",bundle_plugin+target["extension"]]))
 		move(join(["setup","Output",installer+".exe"]),join(["setup","temp",installer+".exe"]))
+		move(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	else:
 		for target in targets:
@@ -667,6 +668,7 @@ def build_installer(plugin, system_i, zip_result=True):
 			for bundle_plugin in (bundle_out+[plugin]):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp",bundle_plugin+target["extension"]]))
+		move(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	for file in get_plugin(plugin)["additional_files"]:
 		if (get_system(system_i)["code"]+"_"+free) in file["versions"] and not (file["copy"] and get_system(system_i)["code"] != "linux"):
