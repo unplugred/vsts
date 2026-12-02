@@ -127,8 +127,8 @@ void VUAudioProcessor::getStateInformation(MemoryBlock& destData) {
 	std::ostringstream data;
 	data << version << delimiter
 		<< height.get() << delimiter
-		<< settingsx.get() << delimiter
-		<< settingsy.get() << delimiter
+		<< 0 << delimiter
+		<< 0 << delimiter
 		<< (settingsopen.get()?1:0) << delimiter
 		<< currentpreset << delimiter;
 
@@ -156,13 +156,9 @@ void VUAudioProcessor::setStateInformation(const void* data, int sizeInBytes) {
 
 			if(saveversion >= 3) {
 				std::getline(ss, token, delimiter);
-				settingsx = std::stoi(token);
-
 				std::getline(ss, token, delimiter);
-				settingsy = std::stoi(token);
-
 				std::getline(ss, token, delimiter);
-				settingsopen = std::stoi(token)>.5;
+				//settingsopen = std::stoi(token)>.5;
 			}
 
 			std::getline(ss,token,delimiter);

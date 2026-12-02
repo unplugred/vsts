@@ -1,6 +1,5 @@
 #include "processor.h"
 #include "editor.h"
-#include "settings.h"
 
 ScopeAudioProcessorEditor::ScopeAudioProcessorEditor(ScopeAudioProcessor& p, int paramcount, pluginpreset state, pluginparams params) : audio_processor(p), AudioProcessorEditor(&p), plugmachine_gui(*this, p, 0, 0, 1, 1, true, false) {
 
@@ -53,13 +52,13 @@ ScopeAudioProcessorEditor::ScopeAudioProcessorEditor(ScopeAudioProcessor& p, int
 	setResizable(true,false);
 	setResizeLimits(200,150,20000,20000);
 
+	knobcount = paramcount;
+	for(int i = 0; i < knobcount; i++)
+		add_listener(knobs[i].id);
+
 	dontscale = false;
 }
 ScopeAudioProcessorEditor::~ScopeAudioProcessorEditor() {
-	if(audio_processor.settingswindow != nullptr) {
-		delete audio_processor.settingswindow;
-		audio_processor.settingswindow = nullptr;
-	}
 	close();
 }
 
@@ -80,6 +79,9 @@ void ScopeAudioProcessorEditor::resized() {
 	debug_font.width = getWidth();
 	debug_font.height = getHeight();
 	debug_font.banner_offset = banner_offset;
+	font.width = getWidth();
+	font.height = getHeight();
+	font.banner_offset = banner_offset;
 	set_frame_buffer_size(&framebuffer,width,height);
 }
 
@@ -180,6 +182,86 @@ void main() {
 	fragColor = vec4((bgcolshift*val*(1-((1-ui.g)*grid))+pow(vec3(render*(1-((1-ui.g)*grid))+bloom),(3-bgcolshift*2)*(1-val)+val)-(1-texture(noisetex,uv*res+noiseoffset).rgb)*.09*(val*.75+.25))*ui.r+ui.b*val,1);
 })");
 
+	darkenshader = add_shader(
+//DARKEN VERT
+R"(#version 150 core
+in vec2 coords;
+uniform float width;
+out float uv;
+void main() {
+	gl_Position = vec4(vec2(coords.x*width,coords.y)*2-1,0,1);
+	uv = coords.x;
+})",
+//DARKEN FRAG
+R"(#version 150 core
+in float uv;
+uniform float opacity;
+out vec4 fragColor;
+void main() {
+	fragColor = vec4(0,0,0,(1-uv)*(1-uv)*opacity*opacity);
+})");
+
+	knobshader = add_shader(
+//KNOB VERT
+R"(#version 150 core
+in vec2 coords;
+uniform vec2 knobscale;
+uniform vec2 knobpos;
+uniform float banner;
+out vec2 uv;
+void main() {
+	gl_Position = vec4(((coords*knobscale+knobpos)*vec2(1,1-banner)+vec2(0,banner))*2-1,0,1);
+	uv = coords;
+})",
+//KNOB FRAG
+R"(#version 150 core
+in vec2 uv;
+uniform float fill;
+uniform float dpi;
+uniform float ratio;
+uniform float border;
+out vec4 fragColor;
+void main() {
+	vec2 circ = uv;
+	if(uv.x > .5) circ.x = 1-circ.x;
+	circ = circ*vec2(ratio*2,2)-1;
+	circ.x = min(circ.x,0);
+	float x = max(0,min(1,.5+(1-sqrt(circ.x*circ.x+circ.y*circ.y))*dpi));
+	x *= uv.x<fill?1:max(0,min(1,.5-(border-sqrt(circ.x*circ.x+circ.y*circ.y))*dpi));
+	fragColor = vec4(1,1,1,x);
+})");
+
+	creditsshader = add_shader(
+//CREDITS VERT
+R"(#version 150 core
+in vec2 coords;
+uniform vec4 pos;
+uniform float banner;
+out vec2 uv;
+out float xpos;
+void main() {
+	gl_Position = vec4(((coords*pos.zw+pos.xy)*vec2(1,1-banner)+vec2(0,banner))*2-1,0,1);
+	uv = coords;
+	xpos = coords.x;
+})",
+//CREDITS FRAG
+R"(#version 150 core
+in vec2 uv;
+in float xpos;
+uniform sampler2D creditstex;
+uniform float shineprog;
+out vec4 fragColor;
+void main() {
+	vec2 creditols = texture(creditstex,uv).rb;
+	float shine = 0;
+	if(xpos+shineprog < .65 && xpos+shineprog > 0)
+		shine = texture(creditstex,uv+vec2(shineprog,0)).g;
+	fragColor = vec4(1,1,1,(1-shine*.7)*creditols.r);
+})");
+
+	add_font(&font);
+
+	add_texture(&creditstex, BinaryData::credits_webp, BinaryData::credits_webpSize, GL_NEAREST, GL_NEAREST);
 	add_texture(&basetex,BinaryData::base_webp,BinaryData::base_webpSize,GL_LINEAR,GL_LINEAR,GL_REPEAT,GL_REPEAT);
 	add_texture(&noisetex,BinaryData::noise_webp,BinaryData::noise_webpSize,GL_NEAREST,GL_NEAREST,GL_REPEAT,GL_REPEAT);
 
@@ -284,6 +366,71 @@ void ScopeAudioProcessorEditor::renderOpenGL() {
 	baseshader->setUniform("ratio",(width*.75f)/height);
 	glDrawArrays(GL_TRIANGLE_STRIP,0,4);
 	context.extensions.glDisableVertexAttribArray(coord);
+
+	if(settingsopen > 0.0001f) {
+		darkenshader->use();
+		darkenshader->setUniform("width",((float)SW*1.5f)/width);
+		darkenshader->setUniform("opacity",settingsopen*.9f);
+		coord = context.extensions.glGetAttribLocation(creditsshader->getProgramID(),"coords");
+		context.extensions.glEnableVertexAttribArray(coord);
+		context.extensions.glVertexAttribPointer(coord,2,GL_FLOAT,GL_FALSE,0,0);
+		glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+		context.extensions.glDisableVertexAttribArray(coord);
+
+		knobshader->use();
+		coord = context.extensions.glGetAttribLocation(knobshader->getProgramID(),"coords");
+		context.extensions.glEnableVertexAttribArray(coord);
+		context.extensions.glVertexAttribPointer(coord,2,GL_FLOAT,GL_FALSE,0,0);
+		knobshader->setUniform("banner", banner_offset);
+		knobshader->setUniform("border",1-2.f/((float)font.line_height+PADDING*2.f));
+		knobshader->setUniform("dpi",dpi*((float)font.line_height+PADDING*2.f)*.5f);
+		knobshader->setUniform("ratio",(SW-MARGIN*2.f)/((float)font.line_height+PADDING*2.f));
+		knobshader->setUniform("knobscale",(SW-MARGIN*2.f)/width,((float)font.line_height+PADDING*2.f)/height);
+		int knoby = 0;
+		for(int i = 0; i < knobcount; i++) {
+			if(!knobs[i].visible) continue;
+			knobshader->setUniform("knobpos",(float)round(MARGIN-(MARGIN+SW)*(1-settingsopen))/width,1-((knoby+1.f)*(font.line_height+PADDING*2+MARGIN*2)-MARGIN)/height);
+			knobshader->setUniform("fill",(float)round(knobs[i].normalize(knobs[i].value)*SW)/SW);
+			glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+			++knoby;
+		}
+		knobshader->setUniform("knobpos",(float)round(MARGIN-(MARGIN+SW)*(1-settingsopen))/width,1-((knoby+1.f)*(font.line_height+PADDING*2+MARGIN*2)-MARGIN)/height);
+		knobshader->setUniform("fill",initialdrag==-3&&hover==-3?1.f:0.f);
+		glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+		context.extensions.glDisableVertexAttribArray(coord);
+
+		knoby = 0;
+		font.shader->use();
+		font.shader->setUniform("padding",((float)MARGIN)/width,((float)SW)/width);
+		font.shader->setUniform("settingsopen",((float)round((MARGIN+SW)*(1-settingsopen)))/width);
+		for(int i = 0; i < knobcount; i++) {
+			if(!knobs[i].visible) continue;
+			font.shader->setUniform("fill",(float)round(knobs[i].normalize(knobs[i].value)*SW)/SW);
+			font.shader->setUniform("hover",hover==i?1.f:0.f);
+			String value = "";
+			if(knobs[i].isbool) value = knobs[i].value>.5?"On":"Off";
+			else if(knobs[i].svalue != "") value = knobs[i].svalue;
+			else value = (String)(round(knobs[i].value*100)/100.f);
+			font.draw_string(1,1,1,1,1,1,1,0," "+knobs[i].name+": "+value,0,((float)PADDING+MARGIN)/width,(knoby+.53f)*(font.line_height+PADDING*2+MARGIN*2)/height,0,.5f);
+			++knoby;
+		}
+		font.shader->setUniform("fill",initialdrag==-3&&hover==-3?1.f:0.f);
+		font.shader->setUniform("hover",hover==-3?1.f:0.f);
+		font.draw_string(1,1,1,1,1,1,1,0,"Save as default",0,(SW*.5f+MARGIN)/width,(knoby+.53f)*(font.line_height+PADDING*2+MARGIN*2)/height,.5f,.5f);
+
+		creditsshader->use();
+		context.extensions.glActiveTexture(GL_TEXTURE0);
+		creditstex.bind();
+		creditsshader->setUniform("banner", banner_offset);
+		creditsshader->setUniform("creditstex",0);
+		creditsshader->setUniform("shineprog",websiteht);
+		creditsshader->setUniform("pos",(SW*.5f-74.f-(MARGIN+SW)*(1-settingsopen))/width,2.f/height,148.f/width,46.f/height);
+		coord = context.extensions.glGetAttribLocation(creditsshader->getProgramID(),"coords");
+		context.extensions.glEnableVertexAttribArray(coord);
+		context.extensions.glVertexAttribPointer(coord,2,GL_FLOAT,GL_FALSE,0,0);
+		glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+		context.extensions.glDisableVertexAttribArray(coord);
+	}
 
 	draw_end();
 }
@@ -427,22 +574,14 @@ void ScopeAudioProcessorEditor::calcvis() {
 void ScopeAudioProcessorEditor::paint(Graphics& g) { }
 
 void ScopeAudioProcessorEditor::timerCallback() {
+	if(websiteht > -1) websiteht -= .0815;
+
 	audio_processor.sleep = 0;
 	calcvis();
 
+	settingsopen = settingsopen*.8f+(audio_processor.settingsopen.get()?1:0)*.2f;
+
 	update();
-
-	if(positionwindow && audio_processor.settingswindow != nullptr) {
-		if(audio_processor.settingsx.get() != -999 && audio_processor.settingsy.get() != -999)
-			audio_processor.settingswindow->setTopLeftPosition(audio_processor.settingsx.get(),audio_processor.settingsy.get());
-		else
-			audio_processor.settingswindow->centreAroundComponent(this,getWidth(),getHeight());
-		positionwindow = false;
-	}
-
-	if(firstframe && audio_processor.settingsopen.get()) openwindow();
-	firstframe = false;
-	audio_processor.settingsopen = audio_processor.settingswindow != nullptr;
 }
 
 void ScopeAudioProcessorEditor::parameterChanged(const String& parameterID, float newValue) {
@@ -466,30 +605,113 @@ void ScopeAudioProcessorEditor::parameterChanged(const String& parameterID, floa
 		return;
 	}
 }
-void ScopeAudioProcessorEditor::mouseDown(const MouseEvent& event) {
-	if(event.mods.isRightButtonDown() && !event.mods.isLeftButtonDown()) {
-		if(!JUCEApplication::isStandaloneApp()) return;
-		if(isfullscreen) {
-#ifdef BANNER
-			getConstrainer()->setFixedAspectRatio(1.f/.75f-21.f/(audio_processor.height.get()/.75f));
-#else
-			getConstrainer()->setFixedAspectRatio(1.f/.75f);
-#endif
-			Desktop::getInstance().setKioskModeComponent(nullptr);
-			isfullscreen = false;
-		} else {
-			isfullscreen = true;
-			getConstrainer()->setFixedAspectRatio(0);
-			Desktop::getInstance().setKioskModeComponent(getTopLevelComponent(),false);
-		}
-	} else openwindow();
+void ScopeAudioProcessorEditor::mouseMove(const MouseEvent& event) {
+	int prevhover = hover;
+	hover = recalc_hover(event.x,event.y);
+	if(hover == -2 && prevhover != -2 && websiteht <= -1) websiteht = .65f;
 }
-void ScopeAudioProcessorEditor::openwindow() {
-	if(audio_processor.settingswindow == nullptr) {
-		audio_processor.settingswindow = new ScopeAudioProcessorSettings(audio_processor,knobcount,knobs);
-		positionwindow = true;
-	} else {
-		delete audio_processor.settingswindow;
-		audio_processor.settingswindow = nullptr;
+void ScopeAudioProcessorEditor::mouseExit(const MouseEvent& event) {
+	hover = -1;
+}
+void ScopeAudioProcessorEditor::mouseDown(const MouseEvent& event) {
+	if(dpi < 0) return;
+	initialdrag = hover;
+	if(hover > -1) {
+		initialvalue = knobs[initialdrag].value;
+		valueoffset = 0;
+		audio_processor.undo_manager.beginNewTransaction();
+		audio_processor.apvts.getParameter(knobs[initialdrag].id)->beginChangeGesture();
+		if(knobs[initialdrag].isbool) {
+			audio_processor.apvts.getParameter(knobs[initialdrag].id)->setValueNotifyingHost(1-initialvalue);
+		} else {
+			dragpos = event.getScreenPosition();
+			event.source.enableUnboundedMouseMovement(true);
+		}
+	} else if(hover == -1) {
+		audio_processor.settingsopen = !audio_processor.settingsopen.get();
 	}
+}
+void ScopeAudioProcessorEditor::mouseDrag(const MouseEvent& event) {
+	if(initialdrag > -1) {
+		if(knobs[initialdrag].isbool) {
+			hover = recalc_hover(event.x,event.y);
+			hover = initialdrag==hover?initialdrag:-1;
+			if(knobs[initialdrag].value != (initialdrag==hover?(1-initialvalue):initialvalue))
+				audio_processor.apvts.getParameter(knobs[initialdrag].id)->setValueNotifyingHost(initialdrag==hover?(1-initialvalue):initialvalue);
+		} else {
+			if(!finemode && (event.mods.isShiftDown() || event.mods.isAltDown())) {
+				finemode = true;
+				initialvalue -= (event.getDistanceFromDragStartY()-event.getDistanceFromDragStartX())*.0045f;
+			} else if(finemode && !(event.mods.isShiftDown() || event.mods.isAltDown())) {
+				finemode = false;
+				initialvalue += (event.getDistanceFromDragStartY()-event.getDistanceFromDragStartX())*.0045f;
+			}
+
+			float value = initialvalue-(event.getDistanceFromDragStartY()-event.getDistanceFromDragStartX())*(finemode?.0005f:.005f);
+			audio_processor.apvts.getParameter(knobs[initialdrag].id)->setValueNotifyingHost(value-valueoffset);
+
+			valueoffset = fmax(fmin(valueoffset,value+.1f),value-1.1f);
+		}
+	} else if(initialdrag == -2) {
+		int prevhover = hover;
+		hover = recalc_hover(event.x,event.y)==-2?-2:-1;
+		if(hover == -2 && prevhover != -2 && websiteht < -1) websiteht = .65f;
+	} else if(initialdrag == -3) {
+		hover = recalc_hover(event.x,event.y);
+		hover = initialdrag==hover?initialdrag:-1;
+	}
+}
+void ScopeAudioProcessorEditor::mouseUp(const MouseEvent& event) {
+	if(dpi < 0) return;
+	if(initialdrag > -1) {
+		audio_processor.apvts.getParameter(knobs[initialdrag].id)->endChangeGesture();
+		if(hover > -1) {
+			audio_processor.undo_manager.setCurrentTransactionName(
+				(String)((knobs[initialdrag].value-initialvalue)>=0?"Increased ":"Decreased ") += knobs[initialdrag].name);
+			audio_processor.undo_manager.beginNewTransaction();
+		}
+		if(!knobs[initialdrag].isbool) {
+			event.source.enableUnboundedMouseMovement(false);
+			Desktop::setMousePosition(dragpos);
+		}
+	} else if(initialdrag == -3 && hover == -3) {
+		for(int i = 0; i < knobcount; i++) {
+			knobs[i].defaultvalue = knobs[i].value;
+			audio_processor.props.getUserSettings()->setValue(knobs[i].id,knobs[i].inflate(knobs[i].value));
+			audio_processor.params.pots[i].defaultvalue = knobs[i].inflate(knobs[i].value);
+		}
+	} else {
+		hover = recalc_hover(event.x,event.y);
+		if(hover == -2) {
+			if(initialdrag == -2) URL("https://vst.unplug.red/").launchInDefaultBrowser();
+			else if(websiteht < -1) websiteht = .65f;
+		}
+	}
+	initialdrag = -1;
+}
+void ScopeAudioProcessorEditor::mouseDoubleClick(const MouseEvent& event) {
+	if(hover <= -1) return;
+	if(knobs[hover].isbool) return;
+	audio_processor.undo_manager.setCurrentTransactionName((String)"Reset " += knobs[hover].name);
+	audio_processor.apvts.getParameter(knobs[hover].id)->setValueNotifyingHost(knobs[hover].defaultvalue);
+	audio_processor.undo_manager.beginNewTransaction();
+}
+void ScopeAudioProcessorEditor::mouseWheelMove(const MouseEvent& event, const MouseWheelDetails& wheel) {
+	if(hover <= -1) return;
+	if(knobs[hover].isbool) return;
+	audio_processor.apvts.getParameter(knobs[hover].id)->setValueNotifyingHost(
+		knobs[hover].value+wheel.deltaY*((event.mods.isShiftDown() || event.mods.isAltDown())?.03f:.2f));
+}
+int ScopeAudioProcessorEditor::recalc_hover(float x, float y) {
+	if(x >= (SW+1)*settingsopen) return -1;
+	int knoby = 0;
+	for(int i = 0; i < knobcount; i++) {
+		if(!knobs[i].visible) continue;
+		if(y < ((knoby+1)*(font.line_height+PADDING*2+MARGIN*2)-MARGIN)) return i;
+		++knoby;
+	}
+	if(y < ((knoby+1)*(font.line_height+PADDING*2+MARGIN*2)-MARGIN)) return -3;
+	if(x >= (SW*.5-74) && x <= (SW*.5+73) && y >= (height-48) && y <= (height-4))
+		return -2;
+	return -1;
 }

@@ -108,10 +108,7 @@ public:
 
 	Atomic<int> sleep = 0;
 	Atomic<int> height = 400;
-	Atomic<int> settingsx = -999;
-	Atomic<int> settingsy = -999;
 	Atomic<bool> settingsopen = false;
-	DocumentWindow* settingswindow = nullptr;
 
 	pluginpreset state;
 	pluginparams params;
