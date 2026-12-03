@@ -113,17 +113,13 @@ end;
 procedure InitializeWizard;
 begin
   AristoBitmap          := TBitmapImage.Create(WizardForm);
-  AristoBitmap.Parent   := WizardForm.WelcomePage;
+  AristoBitmap.Parent   := WizardForm.FinishedPage;
   AristoBitmap.AutoSize := True;
-  AristoBitmap.Left     := (WizardForm.WizardBitmapImage.Left + WizardForm.WizardBitmapImage.Width + ((WizardForm.WelcomeLabel2.Width - AristoBitmap.Width) div 2));
-  AristoBitmap.Top      := ((WizardForm.WelcomeLabel2.Top + WizardForm.WizardBitmapImage.Top + WizardForm.WizardBitmapImage.Height - AristoBitmap.Height) div 2);
-  AristoBitmap.Visible  := True;
   ExtractTemporaryFile('aristo.bmp');
   AristoBitmap.Bitmap.LoadFromFile(ExpandConstant('{tmp}\aristo.bmp'));
-  // Resize WelcomeLabel2 height to be able see AristoBitmap control.
-  WizardForm.WelcomeLabel2.Height := WizardForm.WelcomeLabel2.Height - (AristoBitmap.Height + ScaleY(8));
-  // This will not work...
-  // AristoBitmap.BringToFront();
+  AristoBitmap.Left     := ((WizardForm.WizardBitmapImage.Left + WizardForm.WizardBitmapImage.Width  + WizardForm.Width                                               - AristoBitmap.Width ) div 2);
+  AristoBitmap.Top      := ((WizardForm.WizardBitmapImage.Top  + WizardForm.WizardBitmapImage.Height + WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height - AristoBitmap.Height) div 2);
+  AristoBitmap.Visible  := True;
 
   WizardForm.ComponentsList.OnClickCheck := @ComponentsListClickCheck;
   TypesComboOnChangePrev := WizardForm.TypesCombo.OnChange;

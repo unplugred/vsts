@@ -71,6 +71,8 @@ Source: "build_win\free\MPaint.exe"; DestDir: {code:GetDir|1}; Components: Stand
 Source: "build_win\paid\Scope.exe"; DestDir: {code:GetDir|1}; Components: Standalone; Flags: ignoreversion
 Source: "build_win\other\MPaint\*"; DestDir: "{code:GetDir|1}"; Components: Standalone; Flags: recursesubdirs onlyifdoesntexist
 
+Source: "assets\aristo.bmp"; DestDir: {tmp}; Flags: dontcopy noencryption nocompression
+
 [Icons]
 Name: {group}\Uninstall {#PluginName}; Filename: {uninstallexe}
 
@@ -97,6 +99,7 @@ FinishedLabel=[name] has been installed.%nPlease restart your DAW, and then resc
 
 [Code]
 var
+  AristoBitmap : TBitmapImage;
   DirPage: TInputDirWizardPage;
   TypesComboOnChangePrev: TNotifyEvent;
 
@@ -118,6 +121,14 @@ end;
 
 procedure InitializeWizard;
 begin
+  AristoBitmap          := TBitmapImage.Create(WizardForm);
+  AristoBitmap.Parent   := WizardForm.FinishedPage;
+  AristoBitmap.AutoSize := True;
+  ExtractTemporaryFile('aristo.bmp');
+  AristoBitmap.Bitmap.LoadFromFile(ExpandConstant('{tmp}\aristo.bmp'));
+  AristoBitmap.Left     := ((WizardForm.WizardBitmapImage.Left + WizardForm.WizardBitmapImage.Width  + WizardForm.Width                                               - AristoBitmap.Width ) div 2);
+  AristoBitmap.Top      := ((WizardForm.WizardBitmapImage.Top  + WizardForm.WizardBitmapImage.Height + WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height - AristoBitmap.Height) div 2);
+  AristoBitmap.Visible  := True;
 
   WizardForm.ComponentsList.OnClickCheck := @ComponentsListClickCheck;
   TypesComboOnChangePrev := WizardForm.TypesCombo.OnChange;
