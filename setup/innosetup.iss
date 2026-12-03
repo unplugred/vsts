@@ -60,6 +60,8 @@ Source: "build_win\other\{#PluginName}\*"; DestDir: "{code:GetDir|1}"; Component
 #endif
 #endif
 
+Source: "assets\pages\aristo.png"; DestName: "aristo.png"; Flags: dontcopy nocompression
+
 [Icons]
 Name: {group}\Uninstall {#PluginName}; Filename: {uninstallexe}
 
@@ -88,6 +90,7 @@ FinishedLabel=[name] has been installed.%nPlease restart your DAW, and then resc
 
 [Code]
 var
+  AristoBitmap : TBitmapImage;
   DirPage: TInputDirWizardPage;
   TypesComboOnChangePrev: TNotifyEvent;
 
@@ -109,6 +112,18 @@ end;
 
 procedure InitializeWizard;
 begin
+  AristoBitmap          := TBitmapImage.Create(WizardForm);
+  AristoBitmap.Parent   := WizardForm.WelcomePage;
+  AristoBitmap.AutoSize := True;
+  AristoBitmap.Left     := (WizardForm.WizardBitmapImage.Left + WizardForm.WizardBitmapImage.Width + ((WizardForm.WelcomeLabel2.Width - AristoBitmap.Width) div 2));
+  AristoBitmap.Top      := ((WizardForm.WelcomeLabel2.Top + WizardForm.WizardBitmapImage.Top + WizardForm.WizardBitmapImage.Height - AristoBitmap.Height) div 2);
+  AristoBitmap.Visible  := True;
+  ExtractTemporaryFiles('aristo.png');
+  AristoBitmap.Bitmap.LoadFromFile(ExpandConstant('{tmp}\aristo.png'));
+  // Resize WelcomeLabel2 height to be able see AristoBitmap control.
+  WizardForm.WelcomeLabel2.Height := WizardForm.WelcomeLabel2.Height - (AristoBitmap.Height + ScaleY(8));
+  // This will not work...
+  // AristoBitmap.BringToFront();
 
   WizardForm.ComponentsList.OnClickCheck := @ComponentsListClickCheck;
   TypesComboOnChangePrev := WizardForm.TypesCombo.OnChange;
@@ -125,7 +140,6 @@ begin
   DirPage.Add('Standalone folder');
   DirPage.Values[1] := GetPreviousData('Standalone', ExpandConstant('{reg:HKLM\SOFTWARE\CLAP,CLAPPluginsPath|{commonpf}\Common Files\CLAP\UnplugRed}'));
 #endif
-
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

@@ -659,7 +659,6 @@ def build_installer(plugin, system_i, zip_result=True):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp","Manual install",bundle_plugin+target["extension"]]))
 		move(join(["setup","Output",installer+".exe"]),join(["setup","temp",installer+".exe"]))
-		copy(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	else:
 		for target in targets:
@@ -747,7 +746,6 @@ def build_everything_bundle(system_i):
 					copy(join(["setup","temp","Manual install",file["output"]]),join(["setup","build_win","other",plugin["name"],file["output"]]))
 		run_command("iscc \""+join(["setup","innosetup everything.iss"])+"\"")
 		move(join(["setup","Output","Everything Bundle Installer.exe"]),join(["setup","temp","Everything Bundle Installer.exe"]))
-		copy(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	else:
 		copy(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
