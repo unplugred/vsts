@@ -60,7 +60,7 @@ Source: "build_win\other\{#PluginName}\*"; DestDir: "{code:GetDir|1}"; Component
 #endif
 #endif
 
-Source: "assets\pages\aristo.png"; Flags: dontcopy
+Source: "assets\pages\aristo.png"; Flags: dontcopy noencryption nocompression
 
 [Icons]
 Name: {group}\Uninstall {#PluginName}; Filename: {uninstallexe}
@@ -118,8 +118,8 @@ begin
   AristoBitmap.Left     := (WizardForm.WizardBitmapImage.Left + WizardForm.WizardBitmapImage.Width + ((WizardForm.WelcomeLabel2.Width - AristoBitmap.Width) div 2));
   AristoBitmap.Top      := ((WizardForm.WelcomeLabel2.Top + WizardForm.WizardBitmapImage.Top + WizardForm.WizardBitmapImage.Height - AristoBitmap.Height) div 2);
   AristoBitmap.Visible  := True;
-  ExtractTemporaryFiles('assets\pages\aristo.png');
-  AristoBitmap.Bitmap.LoadFromFile(ExpandConstant('{tmp}\assets\pages\aristo.png'));
+  ExtractTemporaryFiles('aristo.png');
+  AristoBitmap.Bitmap.LoadFromFile(ExpandConstant('{tmp}\aristo.png'));
   // Resize WelcomeLabel2 height to be able see AristoBitmap control.
   WizardForm.WelcomeLabel2.Height := WizardForm.WelcomeLabel2.Height - (AristoBitmap.Height + ScaleY(8));
   // This will not work...
