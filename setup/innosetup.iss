@@ -60,7 +60,7 @@ Source: "build_win\other\{#PluginName}\*"; DestDir: "{code:GetDir|1}"; Component
 #endif
 #endif
 
-Source: "assets\pages\aristo.png"; Flags: dontcopy noencryption nocompression
+Source: "assets\pages\aristo.png"; DestDir: {tmp}; Flags: dontcopy noencryption nocompression
 
 [Icons]
 Name: {group}\Uninstall {#PluginName}; Filename: {uninstallexe}
