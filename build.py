@@ -630,6 +630,7 @@ def build_installer(plugin, system_i, zip_result=True):
 				if target["name"] == "Standalone":
 					remove("component.plist")
 				remove(identifier+"-"+target["code"].lower()+".pkg")
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	elif get_system(system_i)["code"] == "win":
 		imagemissing = not os.path.exists(join(["setup","assets","image",plugin+".png"]))
@@ -659,6 +660,7 @@ def build_installer(plugin, system_i, zip_result=True):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp","Manual install",bundle_plugin+target["extension"]]))
 		move(join(["setup","Output",installer+".exe"]),join(["setup","temp",installer+".exe"]))
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","Manual install","aristo.png"]))
 
 	else:
 		for target in targets:
@@ -667,7 +669,7 @@ def build_installer(plugin, system_i, zip_result=True):
 			for bundle_plugin in (bundle_out+[plugin]):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp",bundle_plugin+target["extension"]]))
-		copy(join(["setup","assets","macos","aristo.png"]),join(["setup","temp","aristo.png"]))
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	for file in get_plugin(plugin)["additional_files"]:
 		if (get_system(system_i)["code"]+"_"+free) in file["versions"] and not (file["copy"] and get_system(system_i)["code"] != "linux"):
@@ -727,6 +729,7 @@ def build_everything_bundle(system_i):
 			if target["name"] == "Standalone":
 				remove("component.plist")
 			remove(identifier+"-"+target["code"].lower()+".pkg")
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	elif get_system(system_i)["code"] == "win" and systems[system]["code"] == "win":
 		debug("BUILDING INSTALLER FOR EVERYTHING BUNDLE")
@@ -746,9 +749,10 @@ def build_everything_bundle(system_i):
 					copy(join(["setup","temp","Manual install",file["output"]]),join(["setup","build_win","other",plugin["name"],file["output"]]))
 		run_command("iscc \""+join(["setup","innosetup everything.iss"])+"\"")
 		move(join(["setup","Output","Everything Bundle Installer.exe"]),join(["setup","temp","Everything Bundle Installer.exe"]))
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","Manual install","aristo.png"]))
 
 	else:
-		copy(join(["setup","assets","macos","aristo.png"]),join(["setup","temp","aristo.png"]))
+		copy(join(["setup","assets","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	zip_files(join(["setup","temp",""]),join(["setup","zips","Everything Bundle "+get_system(system_i)["name"]+".zip"]),9)
 
