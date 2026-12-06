@@ -397,10 +397,10 @@ def product_build(plugin):
 	</allowed-os-versions>
 	<options hostArchitectures="arm64,x86_64"/>
 	<options customize="always" require-scripts="false" rootVolumeOnly="true"/>
-	<welcome file="pages/welcome.html" mime-type="text/html"/>
-	<background file="pages/bg.png" mime-type="image/png" scaling="none" alignment="bottomleft"/>
-	<background-darkAqua file="pages/bg.png" mime-type="image/png" scaling="none" alignment="bottomleft"/>
-	<conclusion file="pages/conclusion.html" mime-type="text/html"/>
+	<welcome file="welcome.html" mime-type="text/html"/>
+	<background file="bg.png" mime-type="image/png" scaling="none" alignment="bottomleft"/>
+	<background-darkAqua file="bg.png" mime-type="image/png" scaling="none" alignment="bottomleft"/>
+	<conclusion file="conclusion.html" mime-type="text/html"/>
 	<choices-outline>''')
 	for target in targets:
 		if target["name"] == "Standalone" and not standalone:
@@ -616,7 +616,7 @@ def build_installer(plugin, system_i, zip_result=True):
 				if target["name"] == "Standalone" and not get_plugin(bundle_plugin)["standalone"]:
 					continue
 				move(join(["setup","temp","Manual install",bundle_plugin+target["extension"]]),join(["setup","temp",bundle_plugin+target["extension"]]))
-		run_command("productbuild --timestamp --sign \""+saved_data["secrets"]["DEVELOPER_ID_INSTALLER"]+"\" --distribution \""+identifier+".xml\" --resources \""+join(["setup","assets",""])+"\" \""+installer+".pkg\"")
+		run_command("productbuild --timestamp --sign \""+saved_data["secrets"]["DEVELOPER_ID_INSTALLER"]+"\" --distribution \""+identifier+".xml\" --resources \""+join(["setup","assets","macos",""])+"\" \""+installer+".pkg\"")
 		run_command("xcrun notarytool submit \""+installer+".pkg\" --apple-id "+saved_data["secrets"]["NOTARIZATION_USERNAME"]+" --password "+saved_data["secrets"]["NOTARIZATION_PASSWORD"]+" --team-id "+saved_data["secrets"]["TEAM_ID"]+" --wait")
 		run_command("xcrun stapler staple \""+installer+".pkg\"")
 		for target in targets:
@@ -667,7 +667,7 @@ def build_installer(plugin, system_i, zip_result=True):
 			for bundle_plugin in (bundle_out+[plugin]):
 				if get_plugin(bundle_plugin)["standalone"] or target["name"] != "Standalone":
 					copy(join(["setup",folder,free,bundle_plugin+target["extension"]]),join(["setup","temp",bundle_plugin+target["extension"]]))
-		copy(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
+		copy(join(["setup","assets","macos","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	for file in get_plugin(plugin)["additional_files"]:
 		if (get_system(system_i)["code"]+"_"+free) in file["versions"] and not (file["copy"] and get_system(system_i)["code"] != "linux"):
@@ -711,7 +711,7 @@ def build_everything_bundle(system_i):
 			for plugin in plugins:
 				if plugin["in_bundle"] and (plugin["standalone"] or target["name"] != "Standalone"):
 					move(join(["setup","temp","Manual install",plugin["name"]+target["extension"]]),join(["setup","temp",plugin["name"]+target["extension"]]))
-		run_command("productbuild --timestamp --sign \""+saved_data["secrets"]["DEVELOPER_ID_INSTALLER"]+"\" --distribution \""+identifier+".xml\" --resources \""+join(["setup","assets",""])+"\" \"Everything Bundle Installer.pkg\"")
+		run_command("productbuild --timestamp --sign \""+saved_data["secrets"]["DEVELOPER_ID_INSTALLER"]+"\" --distribution \""+identifier+".xml\" --resources \""+join(["setup","assets","macos",""])+"\" \"Everything Bundle Installer.pkg\"")
 		run_command("xcrun notarytool submit \"Everything Bundle Installer.pkg\" --apple-id "+saved_data["secrets"]["NOTARIZATION_USERNAME"]+" --password "+saved_data["secrets"]["NOTARIZATION_PASSWORD"]+" --team-id "+saved_data["secrets"]["TEAM_ID"]+" --wait")
 		run_command("xcrun stapler staple \"Everything Bundle Installer.pkg\"")
 		for plugin in plugins:
@@ -748,7 +748,7 @@ def build_everything_bundle(system_i):
 		move(join(["setup","Output","Everything Bundle Installer.exe"]),join(["setup","temp","Everything Bundle Installer.exe"]))
 
 	else:
-		copy(join(["setup","assets","pages","aristo.png"]),join(["setup","temp","aristo.png"]))
+		copy(join(["setup","assets","macos","aristo.png"]),join(["setup","temp","aristo.png"]))
 
 	zip_files(join(["setup","temp",""]),join(["setup","zips","Everything Bundle "+get_system(system_i)["name"]+".zip"]),9)
 
