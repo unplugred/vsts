@@ -1554,7 +1554,7 @@ AudioProcessorValueTreeState::ParameterLayout PrismaAudioProcessor::create_param
 	}
 	parameters.push_back(		std::make_unique<AudioParameterFloat	>(ParameterID{"wet"									,1},"Wet"									,NormalisableRange<float>(	 0.0f	,1.0f			),1.0f	,"",AudioProcessorParameter::genericParameter	,tonormalized	,fromnormalized	));
 	parameters.push_back(		std::make_unique<AudioParameterBool		>(ParameterID{"oversampling"						,1},"Quality"																					 ,true	,""												,toquality		,fromquality	));
-	parameters.push_back(		std::make_unique<AudioParameterBool		>(ParameterID{"ab"									,1},"A/B"																						 ,false	,""												,toab			,fromab			));
+	parameters.push_back(		std::make_unique<AudioParameterBool		>(ParameterID{"ab"									,1},"A/B"																						 ,false	,AudioParameterBoolAttributes	().withStringFromValueFunction(toab	).withValueFromStringFunction(fromab	).withMeta(true)));
 	parameters.push_back(		std::make_unique<AudioParameterInt		>(ParameterID{"modulecount"							,1},"Module Count"														,MIN_MOD,MAX_MOD		 ,DEF_MOD																				));
 	return { parameters.begin(), parameters.end() };
 }
