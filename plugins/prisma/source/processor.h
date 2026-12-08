@@ -146,6 +146,7 @@ private:
 	std::vector<std::unique_ptr<Oversampling<float>>> convos;
 	AudioBuffer<float> tempbuffer;
 	bool updateir[BAND_COUNT*MAX_MOD];
+	bool irprepared[BAND_COUNT*MAX_MOD];
 
 	std::vector<float> sampleandhold;
 	float holdtime[BAND_COUNT*MAX_MOD];

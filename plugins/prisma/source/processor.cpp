@@ -667,7 +667,7 @@ void PrismaAudioProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& 
 				}
 
 			//CABINET
-			} else if(state[pots.isb?1:0].id[b][m] == 22) {
+			} else if(state[pots.isb?1:0].id[b][m] == 22 && irprepared[b*MAX_MOD+m]) {
 				dsp::AudioBlock<float> wetblock = dsp::AudioBlock<float>(wetbuffers[b]).getSubBlock(0,numsamples);
 				if(osfactor > 1 && oversampled[b] < 0) {
 					numsamples = buffer.getNumSamples();
@@ -780,7 +780,7 @@ void PrismaAudioProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& 
 	}
 
 	for(int b = 0; b < BAND_COUNT; ++b) {
-		for(int m = 0; m < state[pots.isb?1:0].modulecount; ++m) {
+		for(int m = 0; m < MAX_MOD; ++m) {
 			if(updateir[b*MAX_MOD+m] && state[pots.isb?1:0].id[b][m] != 22) {
 				updateir[b*MAX_MOD+m] = false;
 				if(channelnum > 2)
@@ -1387,6 +1387,7 @@ void PrismaAudioProcessor::parameterChanged(const String& parameterID, float new
 						*modulepeaks[c*BAND_COUNT*MAX_MOD+b*MAX_MOD+m].coefficients = *coefficients;
 					}
 				} else if(newValue == 22) {
+					irprepared[b*MAX_MOD+m] = false;
 					if(channelnum > 2) {
 						dsp::ProcessSpec monospec;
 						monospec.sampleRate = samplerate;
@@ -1441,6 +1442,7 @@ void PrismaAudioProcessor::loadimpulse(int b, int m) {
 		else if(impulse == 4) convolver[id]->loadImpulseResponse(BinaryData::b_5150_wav         ,BinaryData::b_5150_wavSize         ,channelnum==2?dsp::Convolution::Stereo::yes:dsp::Convolution::Stereo::no,dsp::Convolution::Trim::yes,0,dsp::Convolution::Normalise::yes);
 		else if(impulse == 5) convolver[id]->loadImpulseResponse(BinaryData::t_5150_wav         ,BinaryData::t_5150_wavSize         ,channelnum==2?dsp::Convolution::Stereo::yes:dsp::Convolution::Stereo::no,dsp::Convolution::Trim::yes,0,dsp::Convolution::Normalise::yes);
 	}
+	irprepared[b*MAX_MOD+m] = true;
 }
 void PrismaAudioProcessor::calccross(float* input, float* output) {
 	float prevout = 0;
@@ -1479,6 +1481,8 @@ void PrismaAudioProcessor::switchpreset(bool isbb) {
 			valuesy_gui[b][m] = newstate.valuesy[b][m];
 			presets[currentpreset].valuesy[b][m] = newstate.valuesy[b][m];
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"id")->setValueNotifyingHost(((float)newstate.id[b][m])/MODULE_COUNT);
+			if(prevstate.id[b][m] == 22 && newstate.id[b][m] != 22)
+				updateir[b*MAX_MOD+m] = true;
 		}
 		if(b >= 1) apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(crossovertruevalue[isbb?1:0][b-1]);
 		apvts.getParameter("b"+(String)b+"gain")->setValueNotifyingHost(newstate.gain[b]);
