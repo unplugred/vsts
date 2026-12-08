@@ -691,7 +691,7 @@ AudioProcessorValueTreeState::ParameterLayout CRMBLAudioProcessor::create_parame
 	parameters.push_back(std::make_unique<AudioParameterFloat	>(ParameterID{"lowpass"			,1},"Lowpass"			,juce::NormalisableRange<float>( 0.0f	,1.0f	),0.3f	,"",AudioProcessorParameter::genericParameter	,tocutoff		,fromcutoff		));
 	parameters.push_back(std::make_unique<AudioParameterFloat	>(ParameterID{"wet"				,1},"Dry/Wet"			,juce::NormalisableRange<float>( 0.0f	,1.0f	),0.4f	,"",AudioProcessorParameter::genericParameter	,tonormalized	,fromnormalized	));
 	parameters.push_back(std::make_unique<AudioParameterBool	>(ParameterID{"hold"			,1},"Hold"																 ,false	,""												,tobool			,frombool		));
-	parameters.push_back(std::make_unique<AudioParameterBool	>(ParameterID{"randomize"		,1},"Randomize"															 ,false	,""												,tobool			,frombool		));
+	parameters.push_back(std::make_unique<AudioParameterBool	>(ParameterID{"randomize"		,1},"Randomize"															 ,false	,AudioParameterBoolAttributes	().withStringFromValueFunction(tobool	).withValueFromStringFunction(frombool	).withMeta(true));
 	parameters.push_back(std::make_unique<AudioParameterBool	>(ParameterID{"oversampling"	,1},"Over-Sampling"														 ,true	,""												,tobool			,frombool		));
 	return { parameters.begin(), parameters.end() };
 }
