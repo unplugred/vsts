@@ -80,7 +80,8 @@ void plugmachine_gui::init(plugmachine_look_n_feel* _look_n_feel) {
 #endif
 	component.setOpaque(true);
 
-	context.setOpenGLVersionRequired(OpenGLContext::OpenGLVersion::openGL3_2);
+	context.setPreferredVersion(OpenGLVersion(3, 2));
+	context.setPreferredProfile(OpenGLProfile::core);
 	context.setRenderer(this);
 	context.attachTo(component);
 	startTimerHz(30);
@@ -136,9 +137,9 @@ void plugmachine_gui::draw_begin() {
 			int i = 0;
 			double s = 1.f;
 			double dif = 100;
-			Rectangle<int> r = Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
-			int w = r.getWidth();
-			int h = r.getHeight();
+			Rectangle<float> r = Desktop::getInstance().getDisplays().getPrimaryDisplay()->userBounds;
+			int w = (int)floor(r.getWidth());
+			int h = (int)floor(r.getHeight());
 			double pw = width;
 			double ph = height;
 #ifdef BANNER
