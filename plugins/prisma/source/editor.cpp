@@ -292,7 +292,7 @@ PrismaAudioProcessorEditor::PrismaAudioProcessorEditor(PrismaAudioProcessor& p, 
 	modules[21].subknobs.push_back(subknob(21,0,0,27,0.4f));
 	modules[21].subknobs.push_back(subknob(1));
 	modules[22].name = "Cabinet";
-	modules[22].description = "CABINET adds an impulse response of one of several amplifiers.\nMAY USE HIGH CPU.\nConsider setting quality to low / increasing buffer size."; // TODO
+	modules[22].description = "CABINET adds an impulse response of one of several amplifiers.\nMAY USE HIGH CPU.\nConsider setting quality to low / increasing buffer size.";
 	modules[22].colors[0] = .39453125f;
 	modules[22].colors[1] = .265625f;
 	modules[22].colors[2] = .3984375f;
@@ -331,8 +331,8 @@ PrismaAudioProcessorEditor::PrismaAudioProcessorEditor(PrismaAudioProcessor& p, 
 			add_listener("b"+(String)b+"m"+(String)m+"id");
 		}
 		if(b >= 1) {
-			state[0].crossover[b-1] = states.crossover[b-1];
-			crossovertruevalue[b-1] = state[0].crossover[b-1];
+			crossovertruevalue[b-1] = states.crossover[b-1];
+			state[0].crossover[b-1] = crossovertruevalue[b-1];
 			add_listener("b"+(String)b+"cross");
 		}
 		state[0].gain[b] = states.gain[b];
@@ -358,7 +358,7 @@ PrismaAudioProcessorEditor::PrismaAudioProcessorEditor(PrismaAudioProcessor& p, 
 	add_listener("ab");
 
 	audio_processor.calccross(crossovertruevalue,state[0].crossover);
-	for(int i = 0; i < (BAND_COUNT-1); ++i) crossoverlerp[i] = state[0].crossover[i];
+	for(int b = 0; b < (BAND_COUNT-1); ++b) crossoverlerp[b] = state[0].crossover[b];
 
 	for(int m = 0; m < (BAND_COUNT*MAX_MOD); ++m) {
 		float v = state[0].modulesvalues[m].value;
@@ -1844,7 +1844,7 @@ void PrismaAudioProcessorEditor::mouseUp(const MouseEvent& event) {
 			audio_processor.apvts.getParameter("b"+(String)(b+1)+"cross")->endChangeGesture();
 		} else if(hover >= -8 && hover <= -5) {
 			audio_processor.undo_manager.setCurrentTransactionName(
-				(String)((state[0].crossover[hover+8] - initialvalue) >= 0 ? "Increased gain for band " : "Decreased gain for band ") += (String)(hover+8));
+				(String)((state[0].gain[hover+8] - initialvalue) >= 0 ? "Increased gain for band " : "Decreased gain for band ") += (String)(hover+8));
 			audio_processor.apvts.getParameter("b"+(String)(hover+8)+"gain")->endChangeGesture();
 		} else if(hover == -9) {
 			audio_processor.undo_manager.setCurrentTransactionName(

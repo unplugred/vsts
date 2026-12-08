@@ -118,7 +118,7 @@ public:
 	Atomic<float> valuesy_gui[BAND_COUNT][MAX_MOD];
 private:
 	pluginpreset state[2];
-	float crossovertruevalue[BAND_COUNT];
+	float crossovertruevalue[2][BAND_COUNT];
 
 	pluginpreset presets[20];
 	bool preparedtoplay = false;

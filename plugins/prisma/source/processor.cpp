@@ -43,8 +43,8 @@ PrismaAudioProcessor::PrismaAudioProcessor() :
 		}
 
 		if(b >= 1) {
-			state[0].crossover[b-1] = apvts.getParameter("b"+(String)b+"cross")->getValue();
-			crossovertruevalue[b-1] = state[0].crossover[b-1];
+			crossovertruevalue[0][b-1] = apvts.getParameter("b"+(String)b+"cross")->getValue();
+			state[0].crossover[b-1] = crossovertruevalue[0][b-1];
 			add_listener("b"+(String)b+"cross");
 		}
 
@@ -91,6 +91,7 @@ PrismaAudioProcessor::PrismaAudioProcessor() :
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		pots.bands[b].activesmooth = pots.bands[b].bandactive.getTargetValue();
 		pots.bands[b].bandactive.setCurrentAndTargetValue(pots.bands[b].activesmooth);
+		if(b >= 1) crossovertruevalue[1][b-1] = crossovertruevalue[0][b-1];
 	}
 
 	state[1] = state[0];
@@ -131,14 +132,14 @@ void PrismaAudioProcessor::setCurrentProgram(int index) {
 	currentpreset = index;
 
 	for(int b = 0; b < (BAND_COUNT-1); ++b)
-		crossovertruevalue[b] = presets[currentpreset].crossover[b];
+		crossovertruevalue[pots.isb?1:0][b] = presets[currentpreset].crossover[b];
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		for(int m = 0; m < MAX_MOD; ++m) {
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"val")->setValueNotifyingHost(presets[currentpreset].values[b][m]);
 			valuesy_gui[b][m] = presets[currentpreset].valuesy[b][m];
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"id")->setValueNotifyingHost(((float)presets[currentpreset].id[b][m])/MODULE_COUNT);
 		}
-		if(b >= 1) apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(presets[currentpreset].crossover[b-1]);
+		if(b >= 1) apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(crossovertruevalue[pots.isb?1:0][b-1]);
 		apvts.getParameter("b"+(String)b+"gain")->setValueNotifyingHost(presets[currentpreset].gain[b]);
 	}
 	apvts.getParameter("wet")->setValueNotifyingHost(presets[currentpreset].wet);
@@ -940,7 +941,7 @@ void PrismaAudioProcessor::getStateInformation(MemoryBlock& destData) {
 				if(newstate.id[b][m] == 17)
 					data << newstate.valuesy[b][m] << delimiter;
 			}
-			if(b >= 1) data << newstate.crossover[b-1] << delimiter;
+			if(b >= 1) data << crossovertruevalue[i][b-1] << delimiter;
 			if(pots.isb == (i>.5))
 				data << pots.bands[b].gain.getTargetValue() << delimiter;
 			else
@@ -1011,7 +1012,7 @@ void PrismaAudioProcessor::setStateInformation(const void* data, int sizeInBytes
 				}
 				if(b >= 1) {
 					std::getline(ss, token, delimiter);
-					state[i].crossover[b-1] = std::stof(token);
+					crossovertruevalue[i][b-1] = std::stof(token);
 				}
 				std::getline(ss, token, delimiter);
 				state[i].gain[b] = std::stof(token);
@@ -1089,8 +1090,9 @@ void PrismaAudioProcessor::setStateInformation(const void* data, int sizeInBytes
 		debug((String)"Error loading saved data");
 	}
 
-	for(int b = 0; b < (BAND_COUNT-1); ++b)
-		crossovertruevalue[b] = state[pots.isb?1:0].crossover[b];
+	for(int i = 0; i < 2; ++i)
+		for(int b = 0; b < (BAND_COUNT-1); ++b)
+			state[i].crossover[b] = crossovertruevalue[i][b];
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		for(int m = 0; m < (saveversion>=2?MAX_MOD:4); ++m) {
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"val")->setValueNotifyingHost(state[pots.isb?1:0].values[b][m]);
@@ -1103,7 +1105,7 @@ void PrismaAudioProcessor::setStateInformation(const void* data, int sizeInBytes
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"id")->setValueNotifyingHost(((float)state[pots.isb?1:0].id[b][m])/MODULE_COUNT);
 		}
 		if(b >= 1) {
-			apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(state[pots.isb?1:0].crossover[b-1]);
+			apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(crossovertruevalue[pots.isb?1:0][b-1]);
 		}
 		apvts.getParameter("b"+(String)b+"gain")->setValueNotifyingHost(state[pots.isb?1:0].gain[b]);
 		pots.bands[b].gain.setCurrentAndTargetValue(state[pots.isb?1:0].gain[b]);
@@ -1189,7 +1191,7 @@ void PrismaAudioProcessor::set_preset(const String& preset, int preset_id, const
 	if(currentpreset != preset_id) return;
 
 	for(int b = 0; b < (BAND_COUNT-1); ++b)
-		crossovertruevalue[b] = presets[preset_id].crossover[b];
+		crossovertruevalue[pots.isb?1:0][b] = presets[preset_id].crossover[b];
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		for(int m = 0; m < (saveversion>=2?MAX_MOD:4); ++m) {
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"val")->setValueNotifyingHost(presets[preset_id].values[b][m]);
@@ -1198,7 +1200,7 @@ void PrismaAudioProcessor::set_preset(const String& preset, int preset_id, const
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"id")->setValueNotifyingHost(((float)presets[preset_id].id[b][m])/MODULE_COUNT);
 		}
 		if(b >= 1) {
-			apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(presets[preset_id].crossover[b-1]);
+			apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(crossovertruevalue[pots.isb?1:0][b-1]);
 		}
 		apvts.getParameter("b"+(String)b+"gain")->setValueNotifyingHost(presets[preset_id].gain[b]);
 	}
@@ -1304,11 +1306,9 @@ void PrismaAudioProcessor::parameterChanged(const String& parameterID, float new
 		return;
 	}
 	if(parameterID.endsWith("cross")) {
-		crossovertruevalue[b-1] = newValue;
-		calccross(crossovertruevalue,state[pots.isb?1:0].crossover);
-
-		for(int b = 0; b < (BAND_COUNT-1); ++b)
-			presets[currentpreset].crossover[b] = state[pots.isb?1:0].crossover[b];
+		crossovertruevalue[pots.isb?1:0][b-1] = newValue;
+		presets[currentpreset].crossover[b-1] = crossovertruevalue[pots.isb?1:0][b-1];
+		calccross(crossovertruevalue[pots.isb?1:0],state[pots.isb?1:0].crossover);
 
 		int startindex = 0;
 		int currentfilter = 0;
@@ -1456,8 +1456,8 @@ double PrismaAudioProcessor::calcfilter(float val) {
 void PrismaAudioProcessor::switchpreset(bool isbb) {
 	if(isbb == pots.isb) return;
 
-	pluginpreset prevstate = state[!isbb];
-	pluginpreset newstate = state[isbb];
+	pluginpreset prevstate = state[isbb?0:1];
+	pluginpreset newstate = state[isbb?1:0];
 
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		for(int m = 0; m < MAX_MOD; ++m) {
@@ -1471,8 +1471,6 @@ void PrismaAudioProcessor::switchpreset(bool isbb) {
 	transition = true;
 	pots.isb = isbb;
 
-	for(int b = 0; b < (BAND_COUNT-1); ++b)
-		crossovertruevalue[b] = newstate.crossover[b];
 	for(int b = 0; b < BAND_COUNT; ++b) {
 		for(int m = 0; m < MAX_MOD; ++m) {
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"val")->setValueNotifyingHost(newstate.values[b][m]);
@@ -1482,15 +1480,17 @@ void PrismaAudioProcessor::switchpreset(bool isbb) {
 			presets[currentpreset].valuesy[b][m] = newstate.valuesy[b][m];
 			apvts.getParameter("b"+(String)b+"m"+(String)m+"id")->setValueNotifyingHost(((float)newstate.id[b][m])/MODULE_COUNT);
 		}
-		if(b >= 1) apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(newstate.crossover[b-1]);
+		if(b >= 1) apvts.getParameter("b"+(String)b+"cross")->setValueNotifyingHost(crossovertruevalue[isbb?1:0][b-1]);
 		apvts.getParameter("b"+(String)b+"gain")->setValueNotifyingHost(newstate.gain[b]);
 	}
 	apvts.getParameter("wet")->setValueNotifyingHost(newstate.wet);
 	apvts.getParameter("modulecount")->setValueNotifyingHost((((float)newstate.modulecount)-MIN_MOD)/(MAX_MOD-MIN_MOD));
 
-	state[!isbb] = prevstate;
+	state[isbb?0:1] = prevstate;
 }
 void PrismaAudioProcessor::copypreset(bool isbb) {
+	for(int b = 0; b < (BAND_COUNT-1); ++b)
+		crossovertruevalue[isbb?0:1][b] = crossovertruevalue[isbb?1:0][b];
 	state[isbb?0:1] = state[isbb?1:0];
 }
 
