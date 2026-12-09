@@ -928,6 +928,9 @@ on:
   push:
     paths:
       - 'rebuild_bundle.txt'
+  pull_request:
+    paths:
+      - 'rebuild_bundle.txt'
     branches:
       - master
 
