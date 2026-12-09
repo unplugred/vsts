@@ -281,11 +281,11 @@ jobs:
     - name: installer prisma
       id: installer-prisma
       run: |
-        python3 build.py "Prismon" installer
+        python3 build.py "Prisma" installer
 
     - uses: actions/upload-artifact@v4
       with:
-        name: Prismon ${{ matrix.name }}
+        name: Prisma ${{ matrix.name }}
         path: setup/temp
         compression-level: 9
 
@@ -695,11 +695,11 @@ jobs:
     - name: installer prisma free
       id: installer-prisma-free
       run: |
-        python3 build.py "Prismon" installer
+        python3 build.py "Prisma" installer
 
     - uses: actions/upload-artifact@v4
       with:
-        name: Prismon Free ${{ matrix.name }}
+        name: Prisma Free ${{ matrix.name }}
         path: setup/temp
         compression-level: 9
 

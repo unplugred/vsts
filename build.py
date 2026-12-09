@@ -170,7 +170,7 @@ targets = [{
 	"name": "CLAP",
 	"code": "CLAP",
 	"extension": ".clap",
-	"description": "For Reaper and Bitwig (currently)",
+	"description": "For Reaper, Bitwig, and FL Studio (currently)",
 	"mac_location": "/Library/Audio/Plug-Ins/CLAP/UnplugRed"
 },{
 	"name": "VST3",
@@ -1035,11 +1035,11 @@ jobs:
     - name: installer '''+plugin["name"].lower()+version_tag[0]+'''
       id: installer-'''+plugin["name"].replace(' ','').lower()+version_tag[1]+'''
       run: |
-        python3 build.py "'''+bundle_plugin["name"]+'''" installer
+        python3 build.py "'''+plugin["name"]+'''" installer
 
     - uses: actions/upload-artifact@v4
       with:
-        name: '''+bundle_plugin["name"]+version_tag[2]+''' ${{ matrix.name }}
+        name: '''+plugin["name"]+version_tag[2]+''' ${{ matrix.name }}
         path: setup/temp
         compression-level: 9
 ''')
