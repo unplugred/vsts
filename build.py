@@ -887,8 +887,8 @@ jobs:
 					if target["name"] == "Standalone" and not bundle_plugin["standalone"]:
 						continue
 					file.write('''
-    - name: build '''+((bundle_plugin["name"].lower()+" ") if "bundle" in plugin else "")+target["name"].lower()+version_tag[0]+'''
-      id: build-'''+((bundle_plugin["name"].lower()+"-") if "bundle" in plugin else "")+target["code"].lower()+version_tag[1])
+    - name: build '''+((bundle_plugin["name"].replace(' ','').lower()+" ") if "bundle" in plugin else "")+target["name"].lower()+version_tag[0]+'''
+      id: build-'''+((bundle_plugin["name"].replace(' ','').lower()+"-") if "bundle" in plugin else "")+target["code"].lower()+version_tag[1])
 					if target["name"] == "Audio Unit":
 						file.write('''
       if: startsWith(matrix.os, 'mac')''')
@@ -915,6 +915,149 @@ jobs:
         rm -r setup/temp
         rm saved_data.json''')
 		file.close()
+
+	path = join([".github","workflows","everythingbundle_build.yml"])
+	debug("WRITING GITHUB ACTIONS WORKFLOW TO "+path)
+	file = open(path,"w")
+	file.write('''name: Everything Bundle
+
+env:
+  PLUG: Everything Bundle
+
+on:
+  push:
+    paths:
+      - 'rebuild_bundle.txt'
+    branches:
+      - master
+
+jobs:
+  build:
+    name: build
+    strategy:
+      matrix:
+        include:''')
+	for system_i in systems:
+		file.write('''
+        - {
+            name: "'''+system_i["name"]+'''",
+            os: '''+system_i["image"]+''',
+            folder: "build_'''+system_i["code"]+'''"
+          }''')
+	file.write('''
+    runs-on: ${{ matrix.os }}
+    concurrency: build_${{ matrix.os }}
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: cache stuff
+      id: cache-stuff
+      uses: actions/cache@v4
+      with:
+        path: "${{ matrix.folder }}"
+        key: "${{ matrix.folder }}"
+
+    - name: prepare
+      id: prepare
+      run: |
+        python3 build.py prepare
+        python3 build.py secrets''')
+	for secret in valid_secrets:
+		file.write(" "+secret+"=\"${{ secrets."+secret+" }}\"")
+	file.write('''
+
+    - name: (mac) import certificates
+      id: import-certificates
+      if: startsWith(matrix.os, 'mac')
+      uses: apple-actions/import-codesign-certs@v2
+      with:
+        keychain: unplugred
+        keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
+        p12-file-base64: ${{ secrets.DEV_ID_APP_CERT }}
+        p12-password: ${{ secrets.DEV_ID_APP_PASSWORD }}
+
+    - name: (mac) import installer certificates
+      id: import-installer-certificates
+      if: startsWith(matrix.os, 'mac')
+      uses: apple-actions/import-codesign-certs@v2
+      with:
+        keychain: unplugred
+        keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
+        p12-file-base64: ${{ secrets.DEV_ID_INSTALL_CERT }}
+        p12-password: ${{ secrets.DEV_ID_INSTALL_PASSWORD }}
+        create-keychain: false
+''')
+	for version in ["paid","free"]:
+		version_tag = [" free","-free"," Free"] if (plugin["paid"] and version == "free") else ["","",""]
+		file.write('''
+    - name: configure'''+version_tag[0]+'''
+      id: configure'''+version_tag[1]+'''
+      run: |
+        python3 build.py configure release '''+version+'''
+''')
+
+		bundles_done = []
+		for plugin in plugins:
+			if (not plugin["in_bundle"]) or (not plugin["paid"] and version == "paid"):
+				continue
+			if "bundle" in plugin:
+				if plugin["bundle"] in bundles_done:
+					continue
+				else:
+					bundles_done.append(plugin["bundle"])
+
+			to_build = []
+			if "bundle" not in plugin:
+				to_build.append(plugin)
+			else:
+				for bundle_plugin in plugins:
+					if "bundle" in bundle_plugin and bundle_plugin["bundle"] == plugin["bundle"]:
+						to_build.append(bundle_plugin)
+			for bundle_plugin in to_build:
+				for target in targets:
+					if target["name"] == "Standalone" and not bundle_plugin["standalone"]:
+						continue
+					file.write('''
+    - name: build '''+bundle_plugin["name"].lower()+" "+target["name"].lower()+version_tag[0]+'''
+      id: build-'''+bundle_plugin["name"].replace(' ','').lower()+"-"+target["code"].lower()+version_tag[1])
+					if target["name"] == "Audio Unit":
+						file.write('''
+      if: startsWith(matrix.os, 'mac')''')
+					file.write('''
+      run: |
+        python3 build.py "'''+bundle_plugin["name"]+'''" '''+target["code"].lower()+(" no" if target["name"] == "Standalone" else "")+'''
+''')
+			file.write('''
+    - name: installer '''+plugin["name"].lower()+version_tag[0]+'''
+      id: installer-'''+plugin["name"].replace(' ','').lower()+version_tag[1]+'''
+      run: |
+        python3 build.py "'''+bundle_plugin["name"]+'''" installer
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: '''+bundle_plugin["name"]+version_tag[2]+''' ${{ matrix.name }}
+        path: setup/temp
+        compression-level: 9
+''')
+	file.write('''
+    - name: installer everything bundle
+      id: installer-everythingbundle
+      run: |
+        python3 build.py everythingbundle installer
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Everything Bundle ${{ matrix.name }}
+        path: setup/temp
+        compression-level: 9
+
+    - name: cleanup
+      id: cleanup
+      run: |
+        rm -r setup/temp
+        rm saved_data.json''')
+	file.close()
 
 def run_program(string):
 	if string.strip() == "":
