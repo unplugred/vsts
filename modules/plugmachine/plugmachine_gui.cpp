@@ -131,7 +131,7 @@ void main(){
 	context.extensions.glGenBuffers(1, &array_buffer);
 }
 void plugmachine_gui::draw_begin() {
-	if(dpi != context.getRenderingScale()) {
+	if(dpi < (context.getRenderingScale()*.99f) || dpi > (context.getRenderingScale()*1.01f)) {
 		dpi = context.getRenderingScale();
 		if(do_scale) {
 			int i = 0;
