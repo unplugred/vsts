@@ -70,11 +70,11 @@ void plugmachine_gui::init(plugmachine_look_n_feel* _look_n_feel) {
 	ui_scales.push_back(scaled_dpi);
 	if(width != 0 && height != 0) {
 #ifdef BANNER
-		component.setSize(width*scaled_dpi,floor((height+(do_banner?(21.f/target_dpi):0))*scaled_dpi));
-		banner_offset = do_banner?floor(21.f/target_dpi*scaled_dpi)/component.getHeight():0;
+		component.setSize(round(width*scaled_dpi),round((height+(do_banner?(21.f/target_dpi):0))*scaled_dpi));
+		banner_offset = do_banner?round(21.f/target_dpi*scaled_dpi)/component.getHeight():0;
 	}
 #else
-		component.setSize(width*scaled_dpi,height*scaled_dpi);
+		component.setSize(round(width*scaled_dpi),round(height*scaled_dpi));
 	}
 	banner_offset = 0;
 #endif
@@ -131,19 +131,20 @@ void main(){
 	context.extensions.glGenBuffers(1, &array_buffer);
 }
 void plugmachine_gui::draw_begin() {
-	if(dpi < (context.getRenderingScale()*.99f) || dpi > (context.getRenderingScale()*1.01f)) {
-		dpi = context.getRenderingScale();
+	float roundedscale = round(context.getRenderingScale()*100)*.01f;
+	if(dpi != roundedscale) {
+		dpi = roundedscale;
 		if(do_scale) {
 			int i = 0;
 			double s = 1.f;
 			double dif = 100;
 			Rectangle<float> r = Desktop::getInstance().getDisplays().getPrimaryDisplay()->userBounds;
-			int w = (int)floor(r.getWidth());
-			int h = (int)floor(r.getHeight());
+			int w = (int)round(r.getWidth());
+			int h = (int)round(r.getHeight());
 			double pw = width;
 			double ph = height;
 #ifdef BANNER
-			if(do_banner) ph += floor(21.f/target_dpi);
+			if(do_banner) ph += round(21.f/target_dpi);
 #endif
 			ui_scales.clear();
 			while((s/dpi)*pw < w && (s/dpi)*ph < h) {
@@ -238,11 +239,11 @@ void plugmachine_gui::update() {
 		reset_size = false;
 		if(width != 0 && height != 0) {
 #ifdef BANNER
-			component.setSize(width*ui_scales[ui_scale_index],floor((height+(do_banner?(21.f/target_dpi):0))*ui_scales[ui_scale_index]));
+			component.setSize(round(width*ui_scales[ui_scale_index]),round((height+(do_banner?(21.f/target_dpi):0))*ui_scales[ui_scale_index]));
 			if(do_banner)
-				banner_offset = floor(21.f/target_dpi*ui_scales[ui_scale_index])/component.getHeight();
+				banner_offset = round(21.f/target_dpi*ui_scales[ui_scale_index])/component.getHeight();
 #else
-			component.setSize(width*ui_scales[ui_scale_index],height*ui_scales[ui_scale_index]);
+			component.setSize(round(width*ui_scales[ui_scale_index]),round(height*ui_scales[ui_scale_index]));
 #endif
 		}
 
@@ -269,11 +270,11 @@ void plugmachine_gui::update() {
 
 void plugmachine_gui::set_size(int _width, int _height) {
 	if(width == _width && height == _height) {
-		int w = width*ui_scales[ui_scale_index];
+		int w = round(width*ui_scales[ui_scale_index]);
 #ifdef BANNER
-		int h = floor((height+(do_banner?(21.f/target_dpi):0))*ui_scales[ui_scale_index]);
+		int h = round((height+(do_banner?(21.f/target_dpi):0))*ui_scales[ui_scale_index]);
 #else
-		int h = height*ui_scales[ui_scale_index];
+		int h = round(height*ui_scales[ui_scale_index]);
 #endif
 		if(w != component.getWidth() || h != component.getHeight())
 			component.setSize(w,h);
